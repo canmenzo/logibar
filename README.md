@@ -14,6 +14,7 @@ Want it installed and starting with Windows? Download all the files from the [la
 
 - One tray icon per device: mouse 🖱️, headset 🎧, keyboard ⌨️ if you have one
 - Bar turns 🟡 at 30% and 🔴 at 15%, plus a heads-up notification
+- A green ⚡ shows on the icon while the device is charging
 - Click an icon for percentages, Refresh, Start with Windows, Quit
 
 It just reads G HUB's local data, so G HUB needs to be installed. No account, no internet.

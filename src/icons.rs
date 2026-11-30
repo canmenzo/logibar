@@ -70,9 +70,38 @@ fn glyph(kind: Kind, x: f32, y: f32) -> bool {
     }
 }
 
+const BOLT: [(f32, f32); 7] = [
+    (0.30, 0.0),
+    (0.64, 0.0),
+    (0.44, 0.38),
+    (0.68, 0.38),
+    (0.18, 1.0),
+    (0.30, 0.55),
+    (0.04, 0.55),
+];
+
+// Distance to the bolt outline in bolt-height units, negative inside.
+fn bolt(x: f32, y: f32) -> f32 {
+    let mut inside = false;
+    let mut distance = f32::MAX;
+    for (i, &(ax, ay)) in BOLT.iter().enumerate() {
+        let (bx, by) = BOLT[(i + 1) % BOLT.len()];
+        if (ay > y) != (by > y) && x < ax + (y - ay) * (bx - ax) / (by - ay) {
+            inside = !inside;
+        }
+        let t = (((x - ax) * (bx - ax) + (y - ay) * (by - ay))
+            / ((bx - ax).powi(2) + (by - ay).powi(2)))
+        .clamp(0.0, 1.0);
+        distance = distance
+            .min(((x - ax - t * (bx - ax)).powi(2) + (y - ay - t * (by - ay)).powi(2)).sqrt());
+    }
+    if inside { -distance } else { distance }
+}
+
 pub fn tray_rgba(
     kind: Kind,
     percentage: Option<u8>,
+    charging: bool,
     size: u32,
     dark: bool,
     critical: u8,
@@ -84,6 +113,9 @@ pub fn tray_rgba(
     let gap = (size as f32 / 16.0).round().max(1.0);
     let gs = size as f32 - bar - gap;
     let pad = gap;
+    let bolt_height = gs * 0.6;
+    let bolt_left = size as f32 - 0.68 * bolt_height;
+    let bolt_color = if dark { [80, 220, 100] } else { [0, 150, 70] };
     let mut rgba = Vec::with_capacity((size * size * 4) as usize);
     for y in 0..size {
         for x in 0..size {
@@ -100,6 +132,15 @@ pub fn tray_rgba(
                             foreground[2],
                             if percentage.is_some() { 255 } else { 110 },
                         ];
+                    }
+                    if charging {
+                        let distance =
+                            bolt((px - bolt_left) / bolt_height, py / bolt_height) * bolt_height;
+                        if distance <= 0.0 {
+                            color = [bolt_color[0], bolt_color[1], bolt_color[2], 255];
+                        } else if distance <= gap {
+                            color = [0; 4];
+                        }
                     }
                     if rounded(
                         px,
@@ -147,7 +188,7 @@ pub fn tray_rgba(
 pub fn app_rgba(size: u32) -> Vec<u8> {
     let mut image = vec![0; (size * size * 4) as usize];
     let inner = (size as f32 * 0.6).round() as u32;
-    let mark = tray_rgba(Kind::Mouse, Some(70), inner, true, 15, 30);
+    let mark = tray_rgba(Kind::Mouse, Some(70), false, inner, true, 15, 30);
     let offset = (size - inner) / 2;
     for y in 0..size {
         for x in 0..size {

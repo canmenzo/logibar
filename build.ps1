@@ -43,7 +43,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'dist\THIRD_PARTY_NOTICES.txt'), $notices.ToString())
     $rustc = Join-Path (Split-Path -Parent $cargo) 'rustc.exe'
     $buildInfo = [ordered]@{
-        version = '2.0.0'
+        version = '2.1.0'
         target = 'x86_64-pc-windows-msvc'
         c_runtime = 'static (+crt-static from .cargo/config.toml)'
         source_revision = (git rev-parse HEAD)

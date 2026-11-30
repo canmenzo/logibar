@@ -216,16 +216,16 @@ fn thresholds_exact_boundaries_and_alert_hysteresis() {
 fn icons_transparent_theme_and_level_pixels() {
     for size in [16, 20, 24, 32, 48] {
         for kind in Kind::ALL {
-            let unknown = icons::tray_rgba(kind, None, size, true, 15, 30);
+            let unknown = icons::tray_rgba(kind, None, false, size, true, 15, 30);
             assert_eq!(unknown.len(), (size * size * 4) as usize);
             assert!(unknown.chunks(4).any(|p| p[3] == 0));
             assert!(unknown.chunks(4).all(|p| p[3] <= 110));
-            let red = icons::tray_rgba(kind, Some(15), size, true, 15, 30);
+            let red = icons::tray_rgba(kind, Some(15), false, size, true, 15, 30);
             assert!(
                 red.chunks(4)
                     .any(|p| p[0] == 255 && p[1] < 150 && p[2] < 150 && p[3] > 100)
             );
-            let light = icons::tray_rgba(kind, Some(100), size, false, 15, 30);
+            let light = icons::tray_rgba(kind, Some(100), false, size, false, 15, 30);
             assert!(light.chunks(4).any(|p| p == [32, 32, 32, 255]));
         }
     }
@@ -262,5 +262,35 @@ fn options_validate_thresholds_interval_and_unicode_paths() {
         vec!["--instance", "bad/name"],
     ] {
         assert!(parse(&args).is_err(), "{args:?}");
+    }
+}
+
+#[test]
+fn charging_label_alert_and_bolt() {
+    let devices = battery::parse(&json!({
+        "battery/prox2wirelessheadset/percentage": {"isCharging": true, "percentage": 10},
+        "battery/mouse/percentage": {"percentage": 50}
+    }))
+    .unwrap();
+    let headset = &devices[&Kind::Headset];
+    assert!(headset.charging && !devices[&Kind::Mouse].charging);
+    assert!(headset.label(Utc::now()).ends_with("10% (charging)"));
+    assert!(
+        Alerts::default()
+            .update(&devices, Thresholds::default(), Utc::now())
+            .is_empty()
+    );
+    for size in [16, 24, 32] {
+        for dark in [true, false] {
+            let green = if dark { [80, 220, 100] } else { [0, 150, 70] };
+            let plain = icons::tray_rgba(Kind::Headset, Some(50), false, size, dark, 15, 30);
+            let charging = icons::tray_rgba(Kind::Headset, Some(50), true, size, dark, 15, 30);
+            assert!(!plain.chunks(4).any(|p| p[..3] == green));
+            assert!(
+                charging
+                    .chunks(4)
+                    .any(|p| p == [green[0], green[1], green[2], 255])
+            );
+        }
     }
 }

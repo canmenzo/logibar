@@ -23,6 +23,7 @@ impl Alerts {
                 self.0.remove(&kind);
             }
             if reading.connected
+                && !reading.charging
                 && !reading.stale(now)
                 && reading.percentage <= thresholds.critical
                 && self.0.insert(kind)
@@ -40,6 +41,7 @@ pub struct Reading {
     pub percentage: u8,
     pub time: Option<DateTime<Utc>>,
     pub connected: bool,
+    pub charging: bool,
 }
 
 impl Reading {
@@ -50,6 +52,9 @@ impl Reading {
 
     pub fn label(&self, now: DateTime<Utc>) -> String {
         let mut text = format!("{}: {}%", self.name, self.percentage);
+        if self.connected && self.charging {
+            text.push_str(" (charging)");
+        }
         if !self.connected {
             text.push_str(" (disconnected; cached)");
         }
@@ -173,6 +178,7 @@ pub fn parse(data: &Value) -> Result<Devices, ReadError> {
                 .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
                 .map(|t| t.with_timezone(&Utc)),
             connected,
+            charging: value["isCharging"].as_bool().unwrap_or(false),
         };
         if readings
             .get(&kind)

@@ -278,10 +278,11 @@ impl App {
                     self.remove(index);
                     continue;
                 }
-                let percentage = reading.filter(|r| r.connected).map(|r| r.percentage);
+                let connected = reading.filter(|r| r.connected);
                 let rgba = icons::tray_rgba(
                     kind,
-                    percentage,
+                    connected.map(|r| r.percentage),
+                    connected.is_some_and(|r| r.charging),
                     size,
                     dark_theme(),
                     self.options.thresholds.critical,
@@ -436,7 +437,7 @@ impl App {
             let reading = self.devices.get(&kind);
             json!({ "kind": kind.name(), "registered": self.added[index], "shell_confirmed": found,
                 "rect": [rect.left, rect.top, rect.right, rect.bottom],
-                "reading": reading.map(|r| json!({ "name": r.name, "percentage": r.percentage, "connected": r.connected, "label": r.label(Utc::now()) })) })
+                "reading": reading.map(|r| json!({ "name": r.name, "percentage": r.percentage, "connected": r.connected, "charging": r.charging, "label": r.label(Utc::now()) })) })
         }).collect();
         let report = json!({ "version": env!("CARGO_PKG_VERSION"), "pid": std::process::id(), "hwnd": self.hwnd as usize,
             "status": status, "sandbox": self.options.sandbox, "refreshes": self.refreshes,
@@ -487,7 +488,7 @@ pub fn run() -> Result<(), String> {
             .report
             .as_ref()
             .ok_or("--inspect requires --report PATH")?;
-        let readings: Vec<_> = devices.iter().map(|(kind, r)| json!({"kind": kind.name(), "name": r.name, "percentage": r.percentage, "connected": r.connected, "label": r.label(Utc::now())})).collect();
+        let readings: Vec<_> = devices.iter().map(|(kind, r)| json!({"kind": kind.name(), "name": r.name, "percentage": r.percentage, "connected": r.connected, "charging": r.charging, "label": r.label(Utc::now())})).collect();
         return std::fs::write(
             report,
             serde_json::to_vec_pretty(&readings).map_err(|e| e.to_string())?,

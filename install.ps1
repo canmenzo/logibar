@@ -25,7 +25,7 @@ if ($running) { throw 'Quit the installed logibar from its tray menu before inst
 if (-not $PSCmdlet.ShouldProcess($installDir, 'Install logibar files and requested per-user integration')) { return }
 New-Item -ItemType Directory -Path $installDir -Force | Out-Null
 foreach ($file in $files) { Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $installDir $file) -Force }
-@{ product = 'menzo.logibar'; version = '2.0.0'; directory = $installDir; files = $files } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $installDir 'install.json') -Encoding UTF8
+@{ product = 'menzo.logibar'; version = '2.1.0'; directory = $installDir; files = $files } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $installDir 'install.json') -Encoding UTF8
 if (-not $SandboxRoot) {
     $appKey = 'HKCU:\Software\Classes\AppUserModelId\menzo.logibar'
     New-Item -Path $appKey -Force | Out-Null
